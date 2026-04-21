@@ -4,12 +4,99 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.7.1] - 2024-08-07
+
+### Fixed
+- (Export) Cases of corrupt glTFs when not all vertex attributes of a mesh were exported.
+- Alpha blending via baseColorTexture's alpha value is now in correct color space, less opaque and as a result consistent with other glTF viewers (affected URP and built-in render pipeline projects in linear color space; fixes [#700](https://github.com/atteneder/glTFast/issues/700)).
+
+## [6.7.0] - 2024-06-25
+
+### Added
+- (Import) Support for [materials variants extension](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants).
+- Serialization support for material extensions IOR, Sheen and Specular.
+- (Import) Ability to load a glTF from a generic `Stream` (`GltfImport.LoadStream`; thanks [sandr01d][sandr01d] for [#10](https://github.com/Unity-Technologies/com.unity.cloud.gltfast/pull/10)).
+
+### Changed
+- (Import) Prefabs imported from glTF assets (at design-time) don't have the glTF logo icon assigned to them anymore. This makes it more consistent with other file types (like FBX; fixes [#557](https://github.com/atteneder/glTFast/issues/557)).
+
+### Deprecated
+- `MetaMaterialExport`. Always use `MaterialExport.GetDefaultMaterialExport` to get the correct material export.
+
+### Fixed
+- (Export) glTFast shader based materials and textures are exported correctly when using the default render pipeline.
+- Added missing entries to the API documentation.
+- (Export) Base colors are now in correct, linear color space.
+- Alpha mode blend now works as expected in HDRP 11 and newer as well (fixes [#699](https://github.com/atteneder/glTFast/issues/699)).
+- (Export) Fixed mesh min/max when using Draco compression.
+
+## [6.6.0] - 2024-05-29
+
+### Added
+- Serialization/de-serialization (only) support for the KHR_materials_variants extension.
+
+### Fixed
+- Compatible with [Entities 1.2.0][Entities1.2].
+- Black materials when using low standard shader quality with the built-in render pipeline (thanks [Victor Beaupuy][Kushulain] for [#595](https://github.com/atteneder/glTFast/pull/595)).
+- (UI) Quantity of report items is not shown in importer inspector anymore. Report items cannot be removed anymore (thanks [krisrok][krisrok] for [#428](https://github.com/atteneder/glTFast/pull/630)).
+
+## [6.5.0] - 2024-05-15
+
+### Added
+- (Export) Support for exporting glTFast shader based materials. This reduces data loss on import-export round trips considerably.
+- (Export) Support for setting a custom scene origin via transform matrix.
+- Dependency on [Unity Collections package][Collections].
+- Added Apple Privacy Manifest documentation.
+- Export sample code.
+- XML documentation comments.
+- `float4x4.Decompose` overload that outputs rotation as type `quaternion`.
+
+### Changed
+- Faster buffer conversion jobs due to batching via [`IJobParallelForBatch`](https://docs.unity3d.com/Packages/com.unity.collections@2.4/api/Unity.Jobs.IJobParallelForBatch.html).
+- (Export) Material exporter implementation is chosen based on used shader by default.
+- (Export) Vertex attributes are discarded if they are not used/referenced.
+- (Export) Root level nodes' positions are based on their GameObject's world positions (and not their local position anymore).
+
+### Fixed
+- (Export) Discrepancy in color due to export of unused vertex colors.
+- Incorrect copyright text in some SPDX headers.
+
+### Deprecated
+- `float4x4.Decompose` overload that outputs rotation as type `float4` (quaternion values).
+
+### Removed
+- Soft dependency on deprecated [Unity Jobs package][JobsPkg].
+- Legacy code for Unity versions older than the minimum required 2020 LTS.
+
+## [6.4.0] - 2024-04-17
+
+### Added
+- Tests for all `GltfImport.Load` overloads.
+- Tests for all import Burst jobs.
+- `ICodeLogger.Log` for dynamic LogType usage.
+
+### Changed
+- *Emission* sub graph uses shader define `SHADEROPTIONS_PRE_EXPOSITION` for HDRP usage detection (replacing a custom function node that checked for `UNITY_HEADER_HD_INCLUDED`).
+- *BaseColor* sub graph uses built-in shader define [`UNITY_COLORSPACE_GAMMA`](https://docs.unity3d.com/ScriptReference/Rendering.BuiltinShaderDefine.UNITY_COLORSPACE_GAMMA.html) for project color space detection (replacing a custom function node).
+
+### Fixed
+- Shader sub graphs *BaseColor* and *Emission* are now compatible with [PolySpatial visionOS][PolySpatialVisionOS].
+- On Apple visionOS, textures are always created readable, so that [PolySpatial visionOS][PolySpatialVisionOS] is able to convert them.
+- Draco compressed tangents import tangents correctly now.
+- Removed invalid attempt to calculate normals or tangents on point or line meshes.
+- Consistent log message when a glTF extension cannot be supported due to a missing Unity package depenency (e.g. [KTX for Unity][KtxForUnity]).
+  - All missing extensions are logged (not just the first one).
+  - There's now a single message per missing package.
+  - Depending on whether that extension is required the message's type is warning or error.
+  - Added explicit message when [*meshoptimizer decompression for Unity*][meshoptUnity] is missing.
+
 ## [6.3.0] - 2024-03-27
 
 ## Added
 - Runtime import tests.
 - Runtime export tests.
 - (Export) Added development-time checks for valid JSON string literals.
+- Added Apple Privacy Manifest file to `/Plugins` directory.
 
 ## Changed
 - Refactored test scripts folder layout.
@@ -59,7 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI maintenance
 
 ### Fixed
-- Updated references to *KTX for Unity*
+- Updated references to [KTX for Unity][KtxForUnity]
 
 ## [6.0.1] - 2023-10-11
 
@@ -1103,19 +1190,28 @@ This release contains multiple breaking changes. Please read the [upgrade guide]
 - initial version
 
 [Entities1.0]: https://docs.unity3d.com/Packages/com.unity.entities@1.0
+[Entities1.2]: https://docs.unity3d.com/Packages/com.unity.entities@1.2
+[Collections]: https://docs.unity3d.com/Packages/com.unity.collections@latest/
+[JobsPkg]: https://docs.unity3d.com/Packages/com.unity.jobs@latest/
 [KtxUnity]: https://github.com/atteneder/KtxUnity
+[KtxForUnity]: https://docs.unity3d.com/Packages/com.unity.cloud.ktx@latest/
 [DanDovi]: https://github.com/DanDovi
 [DracoForUnity]: https://docs.unity3d.com/Packages/com.unity.cloud.draco@latest
 [DracoUnity]: https://github.com/atteneder/DracoUnity
+[PolySpatialVisionOS]: https://docs.unity3d.com/Packages/com.unity.polyspatial.visionos@latest/
+[meshoptUnity]: https://docs.unity3d.com/Packages/com.unity.meshopt.decompress@latest/
 [aurorahcx]: https://github.com/aurorahcx
 [Battlehub0x]: https://github.com/Battlehub0x
 [Bersaelor]: https://github.com/Bersaelor
 [EricBeetsOfficial-Opuscope]: https://github.com/EricBeetsOfficial-Opuscope
 [Holo-Krzysztof]: https://github.com/Holo-Krzysztof
 [hybridherbst]: https://github.com/hybridherbst
+[krisrok]: https://github.com/krisrok
+[Kushulain]: https://github.com/Kushulain
 [mikejurka]: https://github.com/mikejurka
 [ReadyPlayerMe]: https://readyplayer.me
 [rt-nikowiss]: https://github.com/rt-nikowiss
+[sandr01d]: https://github.com/sandr01d
 [NyxStudio]: https://github.com/NyxStudio
 [zharry]: https://github.com/zharry
 [weichx]: https://gist.github.com/weichx

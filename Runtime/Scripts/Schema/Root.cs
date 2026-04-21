@@ -567,6 +567,16 @@ namespace GLTFast.Schema
                     {
                         mat.Extensions.KHR_materials_sheen = null;
                     }
+
+                    if (fake.KHR_materials_ior == null)
+                    {
+                        mat.Extensions.KHR_materials_ior = null;
+                    }
+
+                    if (fake.KHR_materials_specular == null)
+                    {
+                        mat.Extensions.KHR_materials_specular = null;
+                    }
                 }
             }
 
@@ -581,26 +591,29 @@ namespace GLTFast.Schema
             }
 #endif
 
-#if DRACO_UNITY
-            if (Meshes != null) {
-                for (var i = 0; i < Meshes.Count; i++) {
+            if (Meshes != null)
+            {
+                for (var i = 0; i < Meshes.Count; i++)
+                {
                     var mesh = Meshes[i];
                     Assert.AreEqual(mesh.name, fakeRoot.meshes[i].name);
-                    for (var j = 0; j < mesh.Primitives.Count; j++) {
+                    for (var j = 0; j < mesh.Primitives.Count; j++)
+                    {
                         var primitive = mesh.Primitives[j];
-                        if (primitive.Extensions == null ) continue;
+                        if (primitive.Extensions == null) continue;
                         var fake = fakeRoot.meshes[i].primitives[j];
+#if DRACO_UNITY
                         if (fake.extensions.KHR_draco_mesh_compression == null) {
-                            // TODO: Differentiate Primitive extensions here
-                            // since Draco is the only primitive extension, we
-                            // remove the whole extensions property.
-                            // primitive.extensions.KHR_draco_mesh_compression = null;
-                            primitive.UnsetExtensions();
+                            primitive.Extensions.KHR_draco_mesh_compression = null;
+                        }
+#endif
+                        if (fake.extensions.KHR_materials_variants == null)
+                        {
+                            primitive.Extensions.KHR_materials_variants = null;
                         }
                     }
                 }
             }
-#endif
             Profiler.EndSample();
         }
 
@@ -624,6 +637,29 @@ namespace GLTFast.Schema
             {
                 UnsetExtensions();
             }
+        }
+
+        /// <summary>
+        /// Number of materials variants.
+        /// </summary>
+        /// <seealso href="https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants"/>
+        public int MaterialsVariantsCount => Extensions?.KHR_materials_variants?.variants?.Count ?? 0;
+
+        /// <summary>
+        /// Gets the name of a specific materials variant.
+        /// </summary>
+        /// <param name="index">Materials variant index.</param>
+        /// <returns>Name of a materials variant.</returns>
+        /// <seealso href="https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants"/>
+        public string GetMaterialsVariantName(int index)
+        {
+            var variants = Extensions?.KHR_materials_variants?.variants;
+            if (variants != null && index >= 0 && index < variants.Count)
+            {
+                return variants[index].name;
+            }
+
+            return null;
         }
     }
 }

@@ -238,6 +238,14 @@ namespace GLTFast.Logging
         /// Fallback to uncompressed meshes/bufferViews is not supported.
         /// </summary>
         UncompressedFallbackNotSupported,
+        /// <summary>
+        /// Inconsistent use of vertex color attribute.
+        /// </summary>
+        InconsistentVertexColorUsage,
+        /// <summary>
+        /// Stream read error.
+        /// </summary>
+        StreamError,
     }
 
     /// <summary>
@@ -278,6 +286,7 @@ See details in corresponding issue at https://github.com/atteneder/glTFast/issue
             { LogCode.ImageConversionNotEnabled, $"Jpeg/PNG textures failed because required built-in packages \"Image Conversion\"/\"Unity Web Request Texture\" are not enabled. {k_LinkProjectSetupTextureSupport}" },
             { LogCode.ImageFormatUnknown, "Unknown image format (image {0};uri:{1})" },
             { LogCode.ImageMultipleSamplers, "Have to create copy of image {0} due to different samplers. This is harmless, but requires more memory." },
+            { LogCode.InconsistentVertexColorUsage, "Potential visual discrepancy due to inconsistent vertex colors usage on mesh {0}" },
             { LogCode.IndexFormatInvalid, "Invalid index format {0}" },
             { LogCode.JsonParsingFailed, "Parsing JSON failed" },
             { LogCode.MaterialTransmissionApprox, "Chance of incorrect materials! glTF transmission is approximated when using built-in render pipeline!" },
@@ -294,6 +303,7 @@ is approximated. Enable Opaque Texture access in Universal Render Pipeline!" },
             { LogCode.ShaderMissing, $"Shader \"{{0}}\" is missing. Make sure to include it in the build (see {GltfGlobals.GltfPackageName}/Documentation~/ProjectSetup.md#materials-and-shader-variants )" },
             { LogCode.SkinMissing, "Skin missing" },
             { LogCode.SparseAccessor, "Sparse Accessor not supported ({0})" },
+            { LogCode.StreamError, "Stream error: {0}." },
             { LogCode.TextureDownloadFailed, "Download texture {1} failed: {0}" },
             { LogCode.TextureInvalidType, "Invalid {0} texture type (material: {1})" },
             { LogCode.TextureLoadFailed, "Texture #{0} not loaded" },

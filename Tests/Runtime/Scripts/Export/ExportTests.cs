@@ -5,10 +5,15 @@
 #define LOCAL_LOADING
 #endif
 
+#if UNITY_EDITOR
+#define LOAD_REFERENCE_SYNC
+#endif
+
 using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 using GLTFast.Export;
@@ -48,6 +53,11 @@ namespace GLTFast.Tests.Export
         const string k_SceneNameUniversal = "ExportSceneUniversal";
 
         const string k_ScenesPath = "/Tests/Runtime/Export/Scenes/";
+
+        const string k_ColorPropertyPattern = @"\.(?<property>\w*[cC]olor\w*)(\[\d+\])?$";
+        static readonly Regex k_ColorPropertyRegex = new Regex(k_ColorPropertyPattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+
 #if UNITY_EDITOR
         static void UpdateObjectLists()
         {
@@ -677,11 +687,10 @@ namespace GLTFast.Tests.Export
 
             if (!binary)
             {
-#if UNITY_EDITOR
-                AssertGltfJson(fileName, path);
-#else
-                await AssertGltfJson(fileName, path);
+#if !LOAD_REFERENCE_SYNC
+                await
 #endif
+                AssertGltfJson(fileName, path);
             }
 
 #if GLTF_VALIDATOR && UNITY_EDITOR
@@ -694,11 +703,12 @@ namespace GLTFast.Tests.Export
 #endif
         }
 
-#if UNITY_EDITOR
-        static void AssertGltfJson(string testName, string resultPath)
+#if LOAD_REFERENCE_SYNC
+        static void
 #else
-        static async Task AssertGltfJson(string testName, string resultPath)
+        static async Task
 #endif
+        AssertGltfJson(string testName, string resultPath)
         {
 
             var renderPipeline = RenderPipelineUtils.RenderPipeline;
@@ -716,7 +726,7 @@ namespace GLTFast.Tests.Export
                     break;
             }
 
-#if UNITY_EDITOR
+#if LOAD_REFERENCE_SYNC
             var pathPrefix = $"Packages/{GltfGlobals.GltfPackageName}/Tests/Resources/ExportTargets";
             TryFixPackageAssetPath(ref pathPrefix);
 
@@ -730,21 +740,7 @@ namespace GLTFast.Tests.Export
             }
             var targetJson = targetJsonAsset.text;
 #else
-            var path = Path.Combine(Application.streamingAssetsPath, $"{exportTargetFolder}{rpSubfolder}/{testName}.txt");
-#if LOCAL_LOADING
-            path = $"file://{path}";
-#endif
-            var request = UnityWebRequest.Get(path);
-
-            var x = request.SendWebRequest();
-            while (!x.isDone)
-            {
-                await Task.Yield();
-            }
-
-            Assert.IsNull(request.error, $"Target glTF JSON for {testName} was not found at {path}: {request.error}");
-
-            var targetJson = request.downloadHandler.text;
+            var targetJson = await LoadGltfJsonReference(testName, rpSubfolder);
 #endif
 
             CompareGltfJsonTokenRecursively(
@@ -752,6 +748,38 @@ namespace GLTFast.Tests.Export
                 JToken.Parse(File.ReadAllText(resultPath))
                 );
         }
+
+#if !LOAD_REFERENCE_SYNC
+        static async Task<string> LoadGltfJsonReference(string testName, string rpSubfolder)
+        {
+            while (true)
+            {
+                var path = Path.Combine(Application.streamingAssetsPath, $"{exportTargetFolder}{rpSubfolder}/{testName}.txt");
+#if LOCAL_LOADING
+                path = $"file://{path}";
+#endif
+                var request = UnityWebRequest.Get(path);
+
+                var x = request.SendWebRequest();
+                while (!x.isDone)
+                {
+                    await Task.Yield();
+                }
+
+                if (request.error != null && !string.IsNullOrEmpty(rpSubfolder))
+                {
+                    // Fallback to BuiltIn reference
+                    rpSubfolder = "";
+                    continue;
+                }
+
+                Assert.IsNull(request.error, $"Target glTF JSON for {testName} was not found at {path}: {request.error}");
+
+                var targetJson = request.downloadHandler.text;
+                return targetJson;
+            }
+        }
+#endif
 
         static void CompareGltfJsonTokenRecursively(JToken tokenA, JToken tokenB)
         {
@@ -775,10 +803,15 @@ namespace GLTFast.Tests.Export
                     switch (a.Type)
                     {
                         case JTokenType.Float:
-                        case JTokenType.Integer:
                             var expected = a.Value<double>();
                             var actual = b.Value<double>();
-                            Assert.That(actual, Is.EqualTo(expected).Within(6E-08f), $"Value mismatch at {a.Path}.");
+                            var isColor = k_ColorPropertyRegex.Match(a.Path).Success;
+                            // Colors usually undergo a gamma to linear conversion, hence a bit more tolerance.
+                            var tolerance = isColor ? 6E-06f : 6E-08f;
+                            Assert.That(actual, Is.EqualTo(expected).Within(tolerance), $"Value mismatch at {a.Path}.");
+                            break;
+                        case JTokenType.Integer:
+                            Assert.AreEqual(a.Value<int>(), b.Value<int>(), $"Value mismatch at {a.Path}.");
                             break;
                         case JTokenType.String:
                             Assert.AreEqual(a.Value<string>(), b.Value<string>(), $"Value mismatch at {a.Path}.");
@@ -834,7 +867,7 @@ namespace GLTFast.Tests.Export
                 success = await export.SaveToFileAndDispose(path);
             }
             Assert.IsTrue(success);
-            AssertLogger(logger);
+            LoggerTest.AssertLogger(logger, new LogCode[] { });
 #if GLTF_VALIDATOR && UNITY_EDITOR
             ValidateGltf(path, new [] {
                 MessageCode.ACCESSOR_ELEMENT_OUT_OF_MAX_BOUND,

@@ -57,16 +57,18 @@ namespace GLTFast.Export
     }
 
     /// <summary>
-    /// Compression
+    /// glTF compression method.
     /// </summary>
     [Flags]
     public enum Compression
     {
         /// <summary>No compression</summary>
         Uncompressed = 1,
-        /// <summary>Replace existing files with newly created ones</summary>
+        /// <summary><a href="https://meshoptimizer.org/#vertexindex-buffer-compression">Meshopt compression</a>
+        /// via <see cref="Extension.MeshoptCompression"/></summary>
         MeshOpt = 1 << 1,
-        /// <summary>Replace existing files with newly created ones</summary>
+        /// <summary><a href="https://google.github.io/draco/">Draco 3D Data compression</a>
+        /// via <see cref="Extension.DracoMeshCompression"/></summary>
         Draco = 1 << 2,
     }
 
@@ -114,5 +116,11 @@ namespace GLTFast.Export
         /// This can be a requirement for certain asset pipelines or automated tests.
         /// </summary>
         public bool Deterministic { get; set; }
+
+        /// <summary>
+        /// Controls which vertex attributes are preserved during export, regardless whether they are used/referenced
+        /// or not. By default, unused attributes are discarded.
+        /// </summary>
+        public VertexAttributeUsage PreservedVertexAttributes { get; set; } = VertexAttributeUsage.None;
     }
 }

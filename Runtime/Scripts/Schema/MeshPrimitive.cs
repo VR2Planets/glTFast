@@ -55,7 +55,7 @@ namespace GLTFast.Schema
     /// Geometry to be rendered with the given material.
     /// </summary>
     [Serializable]
-    public abstract class MeshPrimitiveBase : ICloneable
+    public abstract class MeshPrimitiveBase : ICloneable, IMaterialsVariantsSlot
     {
 
         /// <summary>
@@ -97,6 +97,17 @@ namespace GLTFast.Schema
 
         /// <inheritdoc cref="MeshPrimitiveExtensions"/>
         public abstract MeshPrimitiveExtensions Extensions { get; }
+
+        /// <inheritdoc />
+        public int GetMaterialIndex(int variantIndex)
+        {
+            var mapping = Extensions?.KHR_materials_variants;
+            if (mapping != null && mapping.TryGetMaterialIndex(variantIndex, out var materialIndex))
+            {
+                return materialIndex;
+            }
+            return material;
+        }
 
         /// <summary>`
         /// Sets <see cref="Extensions"/> to null.
@@ -325,6 +336,10 @@ namespace GLTFast.Schema
         public MeshPrimitiveDracoExtension KHR_draco_mesh_compression;
 #endif
 
+        /// <inheritdoc cref="MaterialsVariantsMeshPrimitiveExtension"/>
+        // ReSharper disable once InconsistentNaming
+        public MaterialsVariantsMeshPrimitiveExtension KHR_materials_variants;
+
         internal void GltfSerialize(JsonWriter writer)
         {
             writer.AddObject();
@@ -334,6 +349,11 @@ namespace GLTFast.Schema
                 KHR_draco_mesh_compression.GltfSerialize(writer);
             }
 #endif
+            if (KHR_materials_variants != null)
+            {
+                writer.AddProperty("KHR_materials_variants");
+                KHR_materials_variants.GltfSerialize(writer);
+            }
             writer.Close();
         }
     }
