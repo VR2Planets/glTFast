@@ -4212,13 +4212,12 @@ namespace GLTFast
 
                 if (textureDataHolder != null)
                 {
-                    texture.Reinitialize(width, height, TextureFormat.ARGB32, false);
-                    await Task.Yield();
-                    
-                    texture.SetPixelData<byte>(textureDataHolder.Value, 0);
-                    await Task.Yield();
-                    
-                    texture.Apply(false);
+					bool genMips = m_Settings.GenerateMipMaps;
+					texture.Reinitialize(width, height, TextureFormat.ARGB32, genMips);   // garde la mip-chain
+					await Task.Yield();
+					texture.SetPixelData<byte>(textureDataHolder.Value, 0);              // niveau 0
+					await Task.Yield();
+					texture.Apply(genMips, forceSampleLinear);   // updateMipmaps=genMips ; makeNoLongerReadable = le flag nonReadable
                     await Task.Yield();
 
                     textureDataHolder?.Dispose();
@@ -4257,13 +4256,12 @@ namespace GLTFast
 
                 if (textureDataHolder != null)
                 {
-                    texture.Reinitialize(width, height, TextureFormat.ARGB32, false);
+                    bool genMips = m_Settings.GenerateMipMaps;
+                    texture.Reinitialize(width, height, TextureFormat.ARGB32, genMips);   // garde la mip-chain
                     await Task.Yield();
-                    
-                    texture.SetPixelData<byte>(textureDataHolder.Value, 0);
+                    texture.SetPixelData<byte>(textureDataHolder.Value, 0);              // niveau 0
                     await Task.Yield();
-                    
-                    texture.Apply(false);
+                    texture.Apply(genMips, forceSampleLinear);   // updateMipmaps=genMips ; makeNoLongerReadable = le flag nonReadable
                     await Task.Yield();
 
                     textureDataHolder?.Dispose();
