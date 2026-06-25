@@ -4006,7 +4006,7 @@ namespace GLTFast
             if (data[0] == 0xff && data[1] == 0xd8)
             {
                 int width = 1, height = 1;
-                NativeArray<byte>? textureDataHolder = null;
+                NativeArray<ushort>? textureDataHolder = null;
                 
                 await Task.Run(() =>
                 {
@@ -4019,20 +4019,23 @@ namespace GLTFast
                         out height,
                         decompressionProperties);
 
-                    var textureData = new NativeArray<byte>(result.Length, Allocator.Persistent);
+                    var textureData = new NativeArray<ushort>(width * height, Allocator.Persistent);
                     textureDataHolder = textureData;
 
-                    int targetDstOffset = 0;
+                    int dstOffset = 0;
                     for (int py = 0; py < height; py++)
                     {
                         for (int px = 0; px < width; px++)
                         {
                             int resultOffset = (((height - py - 1) * width) + px) * 4;
 
-                            textureData[targetDstOffset++] = result[resultOffset];
-                            textureData[targetDstOffset++] = result[resultOffset + 1];
-                            textureData[targetDstOffset++] = result[resultOffset + 2];
-                            textureData[targetDstOffset++] = result[resultOffset + 3];
+                            // TJPF_ARGB / DecompressARGB => ordre octets [A, R, G, B]
+                            byte r = result[resultOffset + 1];
+                            byte g = result[resultOffset + 2];
+                            byte b = result[resultOffset + 3];
+
+                            // pack RGB565 : R aux bits hauts (R5G6B5_UNormPack16, format natif Quest/Vulkan)
+                            textureData[dstOffset++] = (ushort)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
                         }
                     }
                 });
@@ -4040,9 +4043,9 @@ namespace GLTFast
                 if (textureDataHolder != null)
                 {
 					bool genMips = m_Settings.GenerateMipMaps;
-					texture.Reinitialize(width, height, TextureFormat.ARGB32, genMips);   // garde la mip-chain
+					texture.Reinitialize(width, height, TextureFormat.RGB565, genMips);   // garde la mip-chain
 					await Task.Yield();
-					texture.SetPixelData<byte>(textureDataHolder.Value, 0);              // niveau 0
+					texture.SetPixelData<ushort>(textureDataHolder.Value, 0);              // niveau 0
 					await Task.Yield();
 					texture.Apply(genMips, forceSampleLinear);   // updateMipmaps=genMips ; makeNoLongerReadable = le flag nonReadable
                     await Task.Yield();
@@ -4055,7 +4058,7 @@ namespace GLTFast
                      && data[8] == 0x57 && data[9] == 0x45 && data[10] == 0x42 && data[11] == 0x50)
             {
                 int width = 1, height = 1;
-                NativeArray<byte>? textureDataHolder = null;
+                NativeArray<ushort>? textureDataHolder = null;
                 
                 await Task.Run(() =>
                 {
@@ -4063,20 +4066,23 @@ namespace GLTFast
                         out width,
                         out height);
 
-                    var textureData = new NativeArray<byte>(result.Length, Allocator.Persistent);
+                    var textureData = new NativeArray<ushort>(width * height, Allocator.Persistent);
                     textureDataHolder = textureData;
 
-                    int targetDstOffset = 0;
+                    int dstOffset = 0;
                     for (int py = 0; py < height; py++)
                     {
                         for (int px = 0; px < width; px++)
                         {
                             int resultOffset = (((height - py - 1) * width) + px) * 4;
 
-                            textureData[targetDstOffset++] = result[resultOffset];
-                            textureData[targetDstOffset++] = result[resultOffset + 1];
-                            textureData[targetDstOffset++] = result[resultOffset + 2];
-                            textureData[targetDstOffset++] = result[resultOffset + 3];
+                            // TJPF_ARGB / DecompressARGB => ordre octets [A, R, G, B]
+                            byte r = result[resultOffset + 1];
+                            byte g = result[resultOffset + 2];
+                            byte b = result[resultOffset + 3];
+
+                            // pack RGB565 : R aux bits hauts (R5G6B5_UNormPack16, format natif Quest/Vulkan)
+                            textureData[dstOffset++] = (ushort)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
                         }
                     }
                 });
@@ -4084,9 +4090,9 @@ namespace GLTFast
                 if (textureDataHolder != null)
                 {
                     bool genMips = m_Settings.GenerateMipMaps;
-                    texture.Reinitialize(width, height, TextureFormat.ARGB32, genMips);   // garde la mip-chain
+                    texture.Reinitialize(width, height, TextureFormat.RGB565, genMips);   // garde la mip-chain
                     await Task.Yield();
-                    texture.SetPixelData<byte>(textureDataHolder.Value, 0);              // niveau 0
+                    texture.SetPixelData<ushort>(textureDataHolder.Value, 0);              // niveau 0
                     await Task.Yield();
                     texture.Apply(genMips, forceSampleLinear);   // updateMipmaps=genMips ; makeNoLongerReadable = le flag nonReadable
                     await Task.Yield();
