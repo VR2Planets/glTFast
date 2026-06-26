@@ -74,7 +74,7 @@ namespace Vr2Planets.GltfastAddons
             var jpeg = IsJpeg(bytes);
 
             int width = 1, height = 1;
-            NativeArray<byte> pixels = default;
+            NativeArray<ushort> pixels = default;
 
             await Task.Run(() =>
             {
@@ -92,14 +92,24 @@ namespace Vr2Planets.GltfastAddons
                     argb = WebPLib.DecompressARGB(bytes, out width, out height);
                 }
 
-                // No manual vertical flip: the decoder output is top-down and we report
-                // IsYFlipped=true below so the pipeline handles orientation. Dropping the
-                // per-pixel flip makes the copy a linear, cache-friendly bulk memcpy.
-                pixels = new NativeArray<byte>(argb.Length, Allocator.Persistent);
-                pixels.CopyFrom(argb);
+                // Pack into RGB565 (16 bpp, half the memory of ARGB32). Alpha is
+                // dropped: every texture in our context is opaque. RGB565 is the native
+                // Quest/Vulkan format (R5G6B5_UNormPack16). No manual vertical flip: we
+                // report IsYFlipped=true so the pipeline handles orientation, which keeps
+                // this a linear, cache-friendly loop.
+                var pixelCount = width * height;
+                pixels = new NativeArray<ushort>(pixelCount, Allocator.Persistent);
+                for (var i = 0; i < pixelCount; i++)
+                {
+                    var o = i * 4;          // decoder output byte order: [A, R, G, B]
+                    int r = argb[o + 1];
+                    int g = argb[o + 2];
+                    int b = argb[o + 3];
+                    pixels[i] = (ushort)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+                }
             }, cancellationToken);
 
-            var texture = new Texture2D(width, height, TextureFormat.ARGB32, generateMipMaps, linear);
+            var texture = new Texture2D(width, height, TextureFormat.RGB565, generateMipMaps, linear);
             texture.SetPixelData(pixels, 0);
             texture.Apply(generateMipMaps, !readable);
             pixels.Dispose();
