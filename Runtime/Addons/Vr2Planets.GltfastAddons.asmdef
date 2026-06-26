@@ -1,0 +1,19 @@
+{
+    "name": "Vr2Planets.GltfastAddons",
+    "rootNamespace": "Vr2Planets.GltfastAddons",
+    "references": [
+        "glTFast",
+        "Unity.Collections",
+        "Unity.Mathematics",
+        "WebPLib"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
