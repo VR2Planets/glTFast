@@ -19,6 +19,16 @@ namespace GLTFast.Schema
         // ReSharper disable once InconsistentNaming
         public MaterialsVariantsRootExtension KHR_materials_variants;
 
+        /// <summary>
+        /// CESIUM_RTC (Relative To Center) extension. Provides a center offset used by
+        /// high-precision (e.g. ECEF) tilesets. Read it via
+        /// <see cref="GltfImportCesiumRtcExtensions.GetCesiumRtcCenter"/>.
+        /// Declared here because the default (JsonUtility) parser can only deserialize
+        /// root extensions into concrete fields.
+        /// </summary>
+        // ReSharper disable once InconsistentNaming
+        public CesiumRtc CESIUM_RTC;
+
         internal void GltfSerialize(JsonWriter writer)
         {
             writer.AddObject();
@@ -51,8 +61,15 @@ namespace GLTFast.Schema
                 KHR_materials_variants = null;
             }
 
+            // Drop CESIUM_RTC parsing artifacts (non-null with no valid center).
+            if (CESIUM_RTC != null && (CESIUM_RTC.center == null || CESIUM_RTC.center.Length != 3))
+            {
+                CESIUM_RTC = null;
+            }
+
             return KHR_lights_punctual != null
-                || KHR_materials_variants != null;
+                || KHR_materials_variants != null
+                || CESIUM_RTC != null;
         }
     }
 }
